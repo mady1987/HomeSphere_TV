@@ -11,9 +11,7 @@ This is the repeatable build procedure for this repository. It is written for Po
 - Android compile SDK: 34
 - APK output: `app\build\outputs\apk\debug\app-debug.apk`
 
-The filename `app-debug.apk` comes from Android Gradle's debug build variant. It is the expected output name and is installable for local development. The app's debug network configuration trusts user-installed certificates so it can connect to the local HTTPS backend certificate. Do not treat this debug APK as a production release.
-
-The current local TV settings screen defaults to `https://192.168.1.40:8443`, the Wi-Fi address of the development PC used for this build. The app remembers any URL you type. If the PC gets a different Wi-Fi address, update the field and recreate the backend development certificate for that address before reconnecting.
+The filename `app-debug.apk` comes from Android Gradle's debug build variant. It is the expected output name and is installable for local development. Do not treat this debug APK as a production release.
 
 ## Prerequisites
 
@@ -78,7 +76,7 @@ $env:Path = "$env:JAVA_HOME\bin;$env:Path"
 .\gradlew.bat clean assembleDebug --no-daemon
 ```
 
-Run the command from the repository root. Do not use `backend\gradlew.bat` for the Android APK: that wrapper is only for the separate Spring Boot backend and uses Gradle 8.14.4.
+Run the command from the repository root.
 
 ## Common Java and path failures
 
@@ -134,34 +132,19 @@ The helper already runs `clean`. Avoid deleting the entire user Gradle cache unl
 
 Check that the TV runs Android 8.0/API 26 or later, has enough free storage, and allows app installation from your chosen transfer method. If Android reports a signature mismatch for an older install, uninstall that older app and install again; uninstalling clears that app's local data.
 
-## Backend build (separate from the APK)
+## Claude setup on the TV
 
-The AI provider pairing feature also uses the Spring Boot backend. Build it separately when backend code changes:
-
-```powershell
-Set-Location 'D:\AIML\github\HomeSphere_TV\backend'
-$env:JAVA_HOME = 'C:\Path\To\Your\JDK-17'
-$env:Path = "$env:JAVA_HOME\bin;$env:Path"
-.\gradlew.bat bootJar --no-daemon
-```
-
-Backend artifact:
-
-```text
-backend\build\libs\homesphere-config-backend-1.0.0.jar
-```
-
-The backend wrapper is Gradle 8.14.4 and must not replace the Android project's Gradle 8.2 wrapper.
+The assistant calls Anthropic directly over HTTPS; no local backend or development certificate is needed. In the app, open **AI Assistant > Connect Claude**, enter the API key, and choose **Verify and save**. The key is encrypted locally using Android Keystore and is not included in the APK. Never put a real key in source code or commit it. If a key is exposed in chat, screenshots, or logs, revoke it and create a replacement.
 
 ## Instructions for Qwen or another coding model
 
 Paste this prompt after opening the repository:
 
-> Build the HomeSphere Android TV debug APK on Windows. Read `BUILDING_ANDROID_TV_APK.md` and inspect `build.bat` first. Run PowerShell from the repository root. Use JDK 17; `JAVA_HOME` must point to the JDK root, not its `bin` folder. Prefer `.\build.bat`; if its Java selection is wrong, set `JAVA_HOME` and prepend `$env:JAVA_HOME\bin` to `PATH`, then run `.\gradlew.bat clean assembleDebug --no-daemon`. Do not use `backend\gradlew.bat` for the APK. If the build fails, report the first actionable error and fix only the actual cause; do not change Gradle, Android Gradle Plugin, Kotlin, SDK, or Java versions just to hide a path/environment issue. On success, verify `app\build\outputs\apk\debug\app-debug.apk` exists and report its full path and size. Do not print, inspect, or modify local backend secrets in `backend\data` or `backend\dev-certs`.
+> Build the HomeSphere Android TV debug APK on Windows. Read `BUILDING_ANDROID_TV_APK.md` and inspect `build.bat` first. Run PowerShell from the repository root. Use JDK 17; `JAVA_HOME` must point to the JDK root, not its `bin` folder. Prefer `.\build.bat`; if its Java selection is wrong, set `JAVA_HOME` and prepend `$env:JAVA_HOME\bin` to `PATH`, then run `.\gradlew.bat clean assembleDebug --no-daemon`. If the build fails, report the first actionable error and fix only the actual cause; do not change Gradle, Android Gradle Plugin, Kotlin, SDK, or Java versions just to hide a path/environment issue. On success, verify `app\build\outputs\apk\debug\app-debug.apk` exists and report its full path and size. Never include a real Claude API key in source code, build files, or the APK.
 
 ## Build notes for reviewers
 
-- The normal APK command is `build.bat` or the root `gradlew.bat`, not the backend wrapper.
+- The normal APK command is `build.bat` or the root `gradlew.bat`.
 - A successful build ends with `BUILD SUCCESSFUL` and creates the APK path listed above.
-- The assistant sends prompts through the backend; the Anthropic API key is not built into the APK.
-- The local HTTPS certificate is a development trust anchor. Release builds should use a trusted production HTTPS certificate and production signing configuration.
+- The assistant sends prompts directly to Anthropic over HTTPS. The API key is entered on the TV and stored encrypted there; it is not embedded in the APK.
+- Release builds require production signing configuration.
