@@ -74,3 +74,9 @@ build/tmp/kotlin-classes/
 gradle/wrapper/gradle-*
 !gradle/wrapper/gradle-wrapper.jar
 !gradle/wrapper/gradle-wrapper.properties
+
+# Local Spring Boot secrets and development TLS material
+backend/data/
+backend/dev-certs/
+backend/.gradle/
+backend/build/
