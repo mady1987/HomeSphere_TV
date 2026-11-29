@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Place your custom backup rules here, or remove this file if using defaults -->
+<full-backup-content>
+    <!-- Exclude a copy of shared storage that can be backed up-->
+</full-backup-content>

@@ -1,0 +1,71 @@
+# Built application files
+*.apk
+*.aab
+
+# Files for the ART/Dalvik VM
+*.dex
+
+# Java class files
+*.class
+
+# Generated files
+bin/
+gen/
+out/
+release/
+
+# Gradle files
+.gradle/
+build/
+local.properties
+
+# Local JVM options
+.jvmoptions
+.jvmopts
+
+# Android Studio Navigation editor temp files
+.navigation/
+
+# IntelliJ IDEA / Android Studio cache
+.idea/
+*.iml
+*.ipr
+.iws
+
+# External storage dependencies (Android)
+.externalStorageDependency/
+.externalNativeBuild/
+
+# Local package manager cache (.gradle/caches/)
+.gradle/caches/
+
+# Keystore files (OPTIONAL - uncomment if needed)
+# *.jks
+# *.keystore
+
+# Android Profiling
+*.hprof
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Package Logcat
+*.log
+
+# Build outputs for testing
+test-classes/
+build/tmp/kotlin-classes/
+
+# Local configuration
+*.local
+.env
+.env.local
+
+# Android Profiling
+*.hprof

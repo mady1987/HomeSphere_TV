@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">HomeSphere TV</string>
+    <string name="setup_assistant">Setup Assistant</string>
+    <string name="aquarium">Aquarium</string>
+    <string name="kids_learning">Kids Learning</string>
+    <string name="ai_assistant">AI Assistant</string>
+    <string name="family_games">Family Games</string>
+    <string name="daily_dashboard">Daily Dashboard</string>
+    <string name="profile_selector_title">Select Family Member</string>
+    <string name="welcome_message">Welcome to HomeSphere TV</string>
+</resources>

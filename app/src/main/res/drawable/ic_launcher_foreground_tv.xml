@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Dark navy background circle -->
+    <path
+        android:pathData="M54,54m-40,0a40,40 0,1 1,80 0a40,40 0,1 1,-80 0"
+        android:fillColor="#0B1524"/>
+
+    <!-- Teal circular accent -->
+    <path
+        android:pathData="M54,32a22,22 0,1 1,-44 0a22,22 0,1 1,44 0"
+        android:fillColor="#14B8A6"/>
+
+    <!-- White house icon in center -->
+    <path
+        android:pathData="M38,45L38,70m0,-25l-14,27m36,0l-14,27"
+        android:strokeWidth="4"
+        android:fillColor="#FCD34D"/>
+
+    <!-- Teal roof -->
+    <path
+        android:pathData="M40,45L54,36L68,45"
+        android:strokeWidth="4"
+        android:fillColor="#14B8A6"/>
+
+</vector>
