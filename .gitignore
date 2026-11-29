@@ -69,3 +69,8 @@ build/tmp/kotlin-classes/
 
 # Android Profiling
 *.hprof
+
+# Gradle wrapper distribution (downloaded, not needed in repo)
+gradle/wrapper/gradle-*
+!gradle/wrapper/gradle-wrapper.jar
+!gradle/wrapper/gradle-wrapper.properties

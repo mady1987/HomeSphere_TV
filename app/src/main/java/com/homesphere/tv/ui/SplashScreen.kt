@@ -1,36 +1,71 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.homesphere.tv.ui
 
-import androidx.compose.foundation.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.navigation.NavController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import com.homesphere.tv.ui.screens.AIAssistantScreen
 import com.homesphere.tv.ui.screens.AquariumScreen
 import com.homesphere.tv.ui.screens.DailyDashboardScreen
 import com.homesphere.tv.ui.screens.FamilyGamesScreen
 import com.homesphere.tv.ui.screens.KidsLearningScreen
 import com.homesphere.tv.ui.screens.SetupAssistantScreen
+import java.time.Instant
+import java.time.ZoneId
+
+private data class ProfileInfo(val name: String, val avatarEmoji: String)
+
+private data class DashboardDestination(val title: String, val route: String)
+
+private val dashboardDestinations = listOf(
+    DashboardDestination("Daily Dashboard", "dailyDashboard"),
+    DashboardDestination("Setup Assistant", "setupAssistant"),
+    DashboardDestination("Aquarium", "aquarium"),
+    DashboardDestination("Kids Learning", "kidsLearning"),
+    DashboardDestination("AI Assistant", "aiAssistant"),
+    DashboardDestination("Family Games", "familyGames")
+)
 
 @Composable
-fun SplashScreen(navController: NavController? = null) {
-    var selectedProfileIndex by remember { mutableStateOf(0) }
-
-    // Sample profiles - in real app, load from database
+fun SplashScreen() {
+    val navController = rememberNavController()
     val profiles = listOf(
         ProfileInfo("Parent 1", "👨‍💼"),
         ProfileInfo("Parent 2", "👩‍💼"),
@@ -38,87 +73,61 @@ fun SplashScreen(navController: NavController? = null) {
         ProfileInfo("Child 2 (Age 10)", "👦")
     )
 
-    // Dashboard content with navigation
-    DashboardContent(
-        currentTime = System.currentTimeMillis(),
-        selectedProfileIndex = selectedProfileIndex,
-        profiles = profiles,
-        onProfileSelected = { index ->
-            selectedProfileIndex = index
-        },
-        navController = navController
-    )
-}
-
-@Composable
-fun DashboardContent(
-    currentTime: Long,
-    selectedProfileIndex: Int,
-    profiles: List<ProfileInfo>,
-    onProfileSelected: (Int) -> Unit,
-    navController: NavController? = null
-) {
-    MaterialTheme {
-        Surface(
-            modifier = Modifier.fillMaxSize(),
-            color = Color(0xFF1A2332), // Dark navy background
-            shape = RoundedCornerShape(0.dp)
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(16.dp)
-            ) {
-                // Header Section
-                HeaderSection(currentTime)
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                // Welcome Message & Profile Selection
-                ProfileSelectionSection(profiles, selectedProfileIndex, onProfileSelected)
-
-                Spacer(modifier = Modifier.height(16.dp))
-
-                // Navigation Cards Grid with navigation support
-                if (navController != null) {
-                    NavigationCardsGrid(navController)
-                } else {
-                    NavigationCardsGrid()
-                }
-
-                Spacer(modifier = Modifier.weight(1f))
-            }
+    NavHost(
+        navController = navController,
+        startDestination = "home",
+        modifier = Modifier.fillMaxSize()
+    ) {
+        composable("home") {
+            var selectedProfileIndex by remember { mutableStateOf(0) }
+            DashboardScreen(
+                profiles = profiles,
+                selectedProfileIndex = selectedProfileIndex,
+                onProfileSelected = { selectedProfileIndex = it },
+                onNavigate = { route -> navController.navigate(route) }
+            )
         }
+        composable("dailyDashboard") { DailyDashboardScreen() }
+        composable("setupAssistant") { SetupAssistantScreen() }
+        composable("aquarium") { AquariumScreen() }
+        composable("kidsLearning") { KidsLearningScreen() }
+        composable("aiAssistant") { AIAssistantScreen() }
+        composable("familyGames") { FamilyGamesScreen() }
     }
 }
 
 @Composable
-private fun HeaderSection(currentTime: Long) {
-    val formattedTime = java.time.Instant.ofEpochMilli(currentTime)
-        .atZone(java.time.ZoneId.systemDefault())
-        .toLocalDateTime()
+private fun DashboardScreen(
+    profiles: List<ProfileInfo>,
+    selectedProfileIndex: Int,
+    onProfileSelected: (Int) -> Unit,
+    onNavigate: (String) -> Unit
+) {
+    val now = remember { Instant.ofEpochMilli(System.currentTimeMillis()).atZone(ZoneId.systemDefault()) }
 
-    Text(
-        text = "Welcome to HomeSphere TV",
-        style = MaterialTheme.typography.headlineLarge,
-        fontWeight = FontWeight.Bold,
-        color = Color.White,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
+    Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFF1A2332)) {
+        Column(
+            modifier = Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 20.dp)
+        ) {
+            Text(
+                text = "Welcome to HomeSphere TV",
+                style = MaterialTheme.typography.headlineLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = "${now.dayOfMonth}/${now.monthValue}/${now.year}  •  ${now.hour.toString().padStart(2, '0')}:${now.minute.toString().padStart(2, '0')}",
+                style = MaterialTheme.typography.titleMedium,
+                color = Color(0xFF80CBC4)
+            )
+            Spacer(Modifier.height(16.dp))
 
-    Text(
-        text = "${formattedTime.dayOfMonth}/${formattedTime.monthValue} ${formattedTime.year}",
-        style = MaterialTheme.typography.titleMedium,
-        color = Color.LightGray,
-        modifier = Modifier.padding(bottom = 8.dp)
-    )
-
-    Text(
-        text = "Current Time: ${formattedTime.hour.toString().padStart(2, '0')}:${formattedTime.minute.toString().padStart(2, '0')}",
-        style = MaterialTheme.typography.titleSmall,
-        color = Color(0xFF4DB6AC), // Teal accent
-        modifier = Modifier.padding(bottom = 16.dp)
-    )
+            ProfileSelectionSection(profiles, selectedProfileIndex, onProfileSelected)
+            Spacer(Modifier.height(16.dp))
+            DashboardCards(onNavigate = onNavigate, modifier = Modifier.weight(1f))
+        }
+    }
 }
 
 @Composable
@@ -127,48 +136,40 @@ private fun ProfileSelectionSection(
     selectedIndex: Int,
     onSelected: (Int) -> Unit
 ) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(120.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF2A3852)
-        )
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // Avatar/Profile Icon
-            Box(
+        profiles.forEachIndexed { index, profile ->
+            var isFocused by remember { mutableStateOf(false) }
+            val selected = selectedIndex == index
+            Card(
+                onClick = { onSelected(index) },
                 modifier = Modifier
-                    .size(80.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(Color(0xFF4DB6AC)),
-                contentAlignment = Alignment.Center
+                    .weight(1f)
+                    .height(76.dp)
+                    .onFocusChanged { isFocused = it.isFocused },
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (selected || isFocused) Color(0xFF4DB6AC) else Color(0xFF2A3852)
+                ),
+                border = if (isFocused) BorderStroke(3.dp, Color.White) else null
             ) {
-                Text(text = profiles[selectedIndex].avatarEmoji, color = Color.White, fontSize = 50.sp)
-            }
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Profile Info
-            Column {
-                Text(
-                    text = "Select Family Member",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.White
-                )
-
-                Text(
-                    text = profiles[selectedIndex].name,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = Color.LightGray
-                )
+                Row(
+                    modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    Text(profile.avatarEmoji, fontSize = 28.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = profile.name,
+                        color = Color.White,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1
+                    )
+                }
             }
         }
     }
@@ -176,56 +177,52 @@ private fun ProfileSelectionSection(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun NavigationCardsGrid(navController: NavController? = null) {
+private fun DashboardCards(onNavigate: (String) -> Unit, modifier: Modifier = Modifier) {
+    val firstCardFocusRequester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        firstCardFocusRequester.requestFocus()
+    }
+
     LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            items(listOf("Daily Dashboard", "Setup Assistant", "Aquarium", "Kids Learning", "AI Assistant", "Family Games")) { title ->
-                NavigationCard(title)
-            }
-        }
-}
-
-@Composable
-private fun NavigationCard(title: String, onClick: (() -> Unit)? = null) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(140.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = Color(0xFF3A4F6E)
-        ),
-        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+        columns = GridCells.Fixed(2),
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(12.dp),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Medium,
-                color = Color.White,
-                maxLines = 2
-            )
-
-            if (onClick != null) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Text(
-                    text = "Tap to open",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.LightGray
-                )
+        items(dashboardDestinations) { destination ->
+            var isFocused by remember { mutableStateOf(false) }
+            val focusModifier = if (destination == dashboardDestinations.first()) {
+                Modifier.focusRequester(firstCardFocusRequester)
+            } else Modifier
+            Card(
+                onClick = { onNavigate(destination.route) },
+                modifier = focusModifier
+                    .fillMaxWidth()
+                    .height(112.dp)
+                    .onFocusChanged { isFocused = it.isFocused },
+                shape = RoundedCornerShape(24.dp),
+                colors = CardDefaults.cardColors(
+                    containerColor = if (isFocused) Color(0xFF4DB6AC) else Color(0xFF3A4F6E)
+                ),
+                border = if (isFocused) BorderStroke(3.dp, Color.White) else null,
+                elevation = CardDefaults.cardElevation(defaultElevation = if (isFocused) 12.dp else 4.dp)
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(16.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    Text(
+                        text = destination.title,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Text("Press OK to open", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                }
             }
         }
     }
 }
-
-data class ProfileInfo(val name: String, val avatarEmoji: String)
