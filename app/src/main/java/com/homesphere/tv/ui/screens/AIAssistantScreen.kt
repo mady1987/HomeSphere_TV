@@ -69,6 +69,7 @@ import kotlinx.coroutines.launch
 import java.util.Locale
 
 private data class AssistantMessage(val role: String, val text: String)
+private const val API_KEY_PREFIX = "sk-ant-usr-"
 
 @Composable
 fun AIAssistantScreen() {
@@ -83,7 +84,7 @@ fun AIAssistantScreen() {
     var hasApiKey by remember { mutableStateOf(secretStore.hasApiKey()) }
     var showSettings by remember { mutableStateOf(false) }
     var showApiKey by remember { mutableStateOf(false) }
-    var keyDraft by remember { mutableStateOf("") }
+    var keyDraft by remember { mutableStateOf(API_KEY_PREFIX) }
     var pendingQuestion by remember { mutableStateOf<String?>(null) }
     var isListening by remember { mutableStateOf(false) }
     var isLoading by remember { mutableStateOf(false) }
@@ -153,7 +154,7 @@ fun AIAssistantScreen() {
         val apiKey = secretStore.getApiKey()
         if (apiKey.isNullOrBlank()) {
             pendingQuestion = question
-            keyDraft = ""
+            keyDraft = API_KEY_PREFIX
             showSettings = true
             return
         }
@@ -203,7 +204,7 @@ fun AIAssistantScreen() {
                     Text("AI Assistant", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
                     Text(if (hasApiKey) "Claude connected on this TV" else "Connect your Claude key to start", color = if (hasApiKey) Color(0xFF80CBC4) else Color(0xFFFFD180), fontSize = 14.sp)
                 }
-                TextButton(onClick = { keyDraft = ""; settingsMessage = null; showSettings = true }) { Text(if (hasApiKey) "API settings" else "Connect Claude") }
+                TextButton(onClick = { keyDraft = API_KEY_PREFIX; settingsMessage = null; showSettings = true }) { Text(if (hasApiKey) "API settings" else "Connect Claude") }
                 TextButton(onClick = {
                     requestJob?.cancel()
                     messages.clear()
@@ -330,7 +331,7 @@ fun AIAssistantScreen() {
             },
             dismissButton = {
                 Row {
-                    if (hasApiKey) TextButton(onClick = { secretStore.removeApiKey(); hasApiKey = false; keyDraft = "" }) { Text("Remove key") }
+                    if (hasApiKey) TextButton(onClick = { secretStore.removeApiKey(); hasApiKey = false; keyDraft = API_KEY_PREFIX }) { Text("Remove key") }
                     TextButton(onClick = { showSettings = false; pendingQuestion = null }) { Text("Cancel") }
                 }
             }
