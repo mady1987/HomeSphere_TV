@@ -12,21 +12,25 @@ import java.net.URL
 
 /** Direct HTTPS client for this TV's locally encrypted Claude API credential. */
 object ClaudeApi {
-    const val MODEL = "claude-sonnet-5"
+    const val MODEL = "claude-3-5-sonnet-20241022"
     private const val ENDPOINT = "https://api.anthropic.com/v1/messages"
     private const val API_VERSION = "2023-06-01"
 
     data class Message(val role: String, val content: String)
 
     suspend fun validateKey(apiKey: String): Boolean = withContext(Dispatchers.IO) {
-        val response = post(apiKey, JSONObject()
+        val (status, body) = post(apiKey, JSONObject()
             .put("model", MODEL)
             .put("max_tokens", 1)
-            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "Reply OK."))))
-        when (response.first) {
+            .put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", "OK"))))
+        when (status) {
             200 -> true
             401, 403 -> false
-            else -> throw ApiException(response.first)
+            else -> {
+                val detail = runCatching { JSONObject(body).optString("error", "") }.getOrElse { "" }
+                if (detail.isNotBlank()) throw ApiException(status, detail)
+                else throw ApiException(status)
+            }
         }
     }
 
@@ -66,8 +70,8 @@ object ClaudeApi {
                 while (true) {
                     coroutineContext.ensureActive()
                     val line = reader.readLine() ?: break
-                    if (line.isEmpty()) {
-                        val event = eventData.toString()
+                    if (line.isBlank()) {
+                        val event = eventData.toString().trim()
                         eventData = StringBuilder()
                         if (event.isNotBlank()) {
                             val json = runCatching { JSONObject(event) }.getOrElse { throw IOException("Claude returned an unreadable response.") }
@@ -82,12 +86,16 @@ object ClaudeApi {
                                         }
                                     }
                                 }
-                                "error" -> throw ApiException(status)
+                                "error" -> {
+                                    val msg = json.optString("message", "Claude API error.")
+                                    throw IOException(msg)
+                                }
                             }
                         }
                     } else if (line.startsWith("data:")) {
+                        val data = line.removePrefix("data:").trim()
                         if (eventData.isNotEmpty()) eventData.append('\n')
-                        eventData.append(line.substringAfter("data:").trimStart())
+                        eventData.append(data)
                     }
                 }
             }
@@ -111,7 +119,13 @@ object ClaudeApi {
             }
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
-            status to ""
+            val responseBody = runCatching {
+                when (status) {
+                    in 200..299 -> connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                    else -> connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                }
+            }.getOrElse { "" }
+            status to responseBody
         } catch (_: Exception) {
             throw IOException("Could not reach Claude. Check the TV internet connection.")
         } finally {
@@ -131,5 +145,5 @@ object ClaudeApi {
         else -> "Something went wrong. Check the connection and try again."
     }
 
-    class ApiException(val statusCode: Int) : IOException("Claude API request failed.")
+    class ApiException(val statusCode: Int, override val message: String? = null) : IOException(message ?: "Claude API request failed.")
 }
