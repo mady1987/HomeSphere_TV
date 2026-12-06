@@ -40,8 +40,8 @@ echo. 1>&2
 echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME% 1>&2
 goto fail
 :findJavaFromJavaHome
-REM First try: project's temp JDK
-set JAVA_HOME="D:\AIML\github\HomeSphere_TV\.gradle\jdks\jdk-21.0.1+12"
+REM First try: use our specified JDK 17
+set JAVA_HOME="D:\AIML\github\HomeSphere_TV\jdk-17\jdk-17.0.21.1+2"
 if exist "%JAVA_HOME%\bin\java.exe" (
     set JAVA_EXE=%JAVA_HOME%/bin/java.exe
     goto execute

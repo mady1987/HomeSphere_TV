@@ -12,8 +12,13 @@
         </intent>
     </queries>
 
+    <!-- Android TV specific features -->
     <uses-feature
         android:name="android.hardware.touchscreen"
+        android:required="false" />
+        
+    <uses-feature
+        android:name="android.software.leanback"
         android:required="false" />
 
     <application
@@ -38,12 +43,12 @@
             android:taskAffinity=""
             android:screenOrientation="landscape"
             tools:ignore="LockedOrientationActivity">
-            
+
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            
+
             <!-- Android TV Launcher Intent Filter -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

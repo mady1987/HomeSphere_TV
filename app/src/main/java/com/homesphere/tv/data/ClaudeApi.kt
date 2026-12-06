@@ -6,13 +6,14 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.BufferedReader
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
 /** Direct HTTPS client for this TV's locally encrypted Claude API credential. */
 object ClaudeApi {
-    const val MODEL = "claude-3-5-sonnet-20241022"
+    const val MODEL = "claude-sonnet-5"
     private const val ENDPOINT = "https://api.anthropic.com/v1/messages"
     private const val API_VERSION = "2023-06-01"
 
@@ -27,9 +28,9 @@ object ClaudeApi {
             200 -> true
             401, 403 -> false
             else -> {
-                val detail = runCatching { JSONObject(body).optString("error", "") }.getOrElse { "" }
+                val detail = ErrorResponse.parse(body).error?.message.orEmpty()
                 if (detail.isNotBlank()) throw ApiException(status, detail)
-                else throw ApiException(status)
+                else throw ApiException(status, "Claude API error (${status}).")
             }
         }
     }
@@ -62,40 +63,52 @@ object ClaudeApi {
             }
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
-            if (status !in 200..299) throw ApiException(status)
+            val errorBody = connection.errorStream?.bufferedReader()?.readText() ?: ""
+            if (status !in 200..299) throw ApiException(status, ErrorResponse.parse(errorBody).error?.message.orEmpty())
 
             var eventData = StringBuilder()
             var gotText = false
             connection.inputStream.bufferedReader(Charsets.UTF_8).use { reader ->
-                while (true) {
+                var line: String?
+                while (reader.readLine().also { line = it } != null) {
                     coroutineContext.ensureActive()
-                    val line = reader.readLine() ?: break
-                    if (line.isBlank()) {
-                        val event = eventData.toString().trim()
+                    val trimmedLine = line.orEmpty()
+                    if (trimmedLine.isBlank()) {
+                        // Blank line marks end of SSE event
+                        val event = eventData.toString()
                         eventData = StringBuilder()
                         if (event.isNotBlank()) {
-                            val json = runCatching { JSONObject(event) }.getOrElse { throw IOException("Claude returned an unreadable response.") }
-                            when (json.optString("type")) {
-                                "content_block_delta" -> {
-                                    val delta = json.optJSONObject("delta")
-                                    if (delta?.optString("type") == "text_delta") {
-                                        val text = delta.optString("text")
-                                        if (text.isNotEmpty()) {
-                                            gotText = true
-                                            withContext(Dispatchers.Main) { onText(text) }
+                            try {
+                                val json = JSONObject(event.trim())
+                                when (json.optString("type")) {
+                                    "content_block_delta" -> {
+                                        val delta = json.optJSONObject("delta")
+                                        if (delta?.optString("type") == "text_delta") {
+                                            val text = delta.optString("text", "")
+                                            if (text.isNotEmpty()) {
+                                                gotText = true
+                                                withContext(Dispatchers.Main) { onText(text) }
+                                            }
                                         }
                                     }
+                                    "error" -> {
+                                        val msg = json.optString("message", "Claude API error")
+                                        throw IOException(msg)
+                                    }
                                 }
-                                "error" -> {
-                                    val msg = json.optString("message", "Claude API error.")
-                                    throw IOException(msg)
-                                }
+                            } catch (e: Exception) {
+                                // Malformed SSE event - ignore partial data
+                                eventData = StringBuilder()
                             }
                         }
-                    } else if (line.startsWith("data:")) {
-                        val data = line.removePrefix("data:").trim()
-                        if (eventData.isNotEmpty()) eventData.append('\n')
-                        eventData.append(data)
+                    } else if (trimmedLine.startsWith("data:")) {
+                        // Data line for SSE stream
+                        val data = trimmedLine.removePrefix("data:").trim()
+                        // Only append non-null, non-empty data fragments
+                        if (data.isNotEmpty()) {
+                            if (eventData.isNotEmpty()) eventData.append('\n')
+                            eventData.append(data)
+                        }
                     }
                 }
             }
@@ -105,6 +118,7 @@ object ClaudeApi {
         }
     }
 
+    /** Reads the full response body from either success or error stream, handling partial network chunks. */
     private suspend fun post(apiKey: String, body: JSONObject): Pair<Int, String> = withContext(Dispatchers.IO) {
         var connection: HttpURLConnection? = null
         try {
@@ -119,19 +133,56 @@ object ClaudeApi {
             }
             connection.outputStream.use { it.write(body.toString().toByteArray(Charsets.UTF_8)) }
             val status = connection.responseCode
+            
+            // Read response body from appropriate stream based on status code
             val responseBody = runCatching {
                 when (status) {
-                    in 200..299 -> connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                    else -> connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+                    in 200..299 -> {
+                        connection.inputStream.bufferedReader().use { it.readText() }
+                    }
+                    else -> {
+                        connection.errorStream?.bufferedReader()?.readText() ?: ""
+                    }
                 }
             }.getOrElse { "" }
+            
             status to responseBody
-        } catch (_: Exception) {
+        } catch (e: Exception) {
             throw IOException("Could not reach Claude. Check the TV internet connection.")
         } finally {
             connection?.disconnect()
         }
     }
+
+    /** Parses error responses from Anthropic API, handling both JSON and non-JSON responses safely. */
+    private data class ErrorResponse(val error: ErrorResponseData?) {
+        companion object {
+            fun parse(body: String): ErrorResponse {
+                return try {
+                    val json = JSONObject(body)
+                    val type = json.optString("type")
+                    if (type == "error") {
+                        ErrorResponse(ErrorResponseData(
+                            name = json.optString("error", ""),
+                            message = json.optString("message", ""),
+                            type = json.optString("type", "")
+                        ))
+                    } else {
+                        ErrorResponse(null)
+                    }
+                } catch (_: Exception) {
+                    // Non-JSON response - return null error
+                    ErrorResponse(null)
+                }
+            }
+        }
+    }
+
+    private data class ErrorResponseData(
+        val name: String,
+        val message: String,
+        val type: String
+    )
 
     fun friendlyError(error: Throwable): String = when (error) {
         is ApiException -> when (error.statusCode) {
@@ -139,11 +190,17 @@ object ClaudeApi {
             403 -> "This key does not have access to the selected Claude model."
             429 -> "Claude is rate limited. Wait a moment and try again."
             in 500..599 -> "Claude is temporarily unavailable. Try again shortly."
-            else -> "Claude returned an API error (${error.statusCode})."
+            else -> {
+                val msg = error.message
+                if (msg.isNullOrBlank()) "Claude returned an API error (${error.statusCode})." else msg
+            }
         }
         is IOException -> error.message ?: "Could not reach Claude. Check the TV internet connection."
         else -> "Something went wrong. Check the connection and try again."
     }
 
-    class ApiException(val statusCode: Int, override val message: String? = null) : IOException(message ?: "Claude API request failed.")
+    class ApiException(
+        val statusCode: Int, 
+        override val message: String? = null
+    ) : IOException(message ?: "Claude API request failed (${statusCode})")
 }

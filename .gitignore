@@ -80,3 +80,6 @@ backend/data/
 backend/dev-certs/
 backend/.gradle/
 backend/build/
+
+gradle-dl/
+jdk-17/

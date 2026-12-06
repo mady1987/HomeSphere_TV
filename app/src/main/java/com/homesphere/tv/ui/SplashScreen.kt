@@ -2,6 +2,7 @@
 
 package com.homesphere.tv.ui
 
+import android.content.Context
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.homesphere.tv.data.repository.SettingsRepository
 import com.homesphere.tv.ui.screens.AIAssistantScreen
 import com.homesphere.tv.ui.screens.AquariumScreen
 import com.homesphere.tv.ui.screens.DailyDashboardScreen
@@ -64,7 +66,7 @@ private val dashboardDestinations = listOf(
 )
 
 @Composable
-fun SplashScreen() {
+fun SplashScreen(settingsRepository: SettingsRepository) {
     val navController = rememberNavController()
     val profiles = listOf(
         ProfileInfo("Parent 1", "👨‍💼"),
@@ -89,7 +91,7 @@ fun SplashScreen() {
         }
         composable("dailyDashboard") { DailyDashboardScreen() }
         composable("setupAssistant") { SetupAssistantScreen() }
-        composable("aquarium") { AquariumScreen() }
+        composable("aquarium") { AquariumScreen(settingsRepository = settingsRepository) }
         composable("kidsLearning") { KidsLearningScreen() }
         composable("aiAssistant") { AIAssistantScreen() }
         composable("familyGames") { FamilyGamesScreen() }

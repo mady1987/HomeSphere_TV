@@ -8,8 +8,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
+import com.homesphere.tv.data.repository.SettingsRepository
 import com.homesphere.tv.ui.SplashScreen
 import com.homesphere.tv.ui.theme.AppTheme
+import com.homesphere.tv.data.local.HomeSphereDatabase
 
 class MainActivity : ComponentActivity() {
 
@@ -18,6 +20,13 @@ class MainActivity : ComponentActivity() {
 
         // Set up window for TV - remove system UI, set landscape orientation
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        
+        val database = HomeSphereDatabase.getDatabase(this)
+        val settingsRepository = SettingsRepository(
+            settingsDao = database.themeSettingsDao(),
+            networkStatusDao = database.networkStatusDao(),
+            context = this
+        )
 
         setContent {
             AppTheme(darkTheme = true) {
@@ -25,7 +34,7 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    SplashScreen()
+                    SplashScreen(settingsRepository)
                 }
             }
         }
