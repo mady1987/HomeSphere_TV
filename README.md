@@ -29,4 +29,4 @@ adb install -r app\build\outputs\apk\debug\app-debug.apk
 
 The debug APK is for development. Release builds require a separate, securely managed signing setup.
 
-Qwen Code can use the repository skill with `/homesphere-tv` for repeatable build, run, and maintenance tasks.
+Qwen Code can use the repository skill with `/homesphere-tv`. OpenCode discovers the same workflow at `.opencode/skills/homesphere-tv/SKILL.md`.
