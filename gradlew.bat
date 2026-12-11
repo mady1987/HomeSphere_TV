@@ -32,23 +32,20 @@ set APP_HOME=%DIRNAME%
 @rem Resolve any "." and ".." in APP_HOME to make it shorter.
 for %%i in ("%APP_HOME%") do set APP_HOME=%%~fi
 
-@rem Find java.exe - use JAVA_HOME if defined, then fallbacks
-if not defined JAVA_HOME goto findJavaFromJavaHome
-set JAVA_EXE=%JAVA_HOME%/bin/java.exe
-if exist "%JAVA_EXE%" goto execute
-echo. 1>&2
-echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME% 1>&2
-goto fail
-:findJavaFromJavaHome
-REM First try: use our specified JDK 17
-set JAVA_HOME="D:\AIML\github\HomeSphere_TV\jdk-17\jdk-17.0.21.1+2"
-if exist "%JAVA_HOME%\bin\java.exe" (
-    set JAVA_EXE=%JAVA_HOME%/bin/java.exe
+@rem Use a valid JAVA_HOME, then the repository JDK, then java.exe on PATH.
+if defined JAVA_HOME if exist "%JAVA_HOME%\bin\java.exe" goto useJavaHome
+set "JAVA_HOME=%APP_HOME%jdk-17\jdk-17.0.21.1+2"
+if exist "%JAVA_HOME%\bin\java.exe" goto useJavaHome
+where java.exe >nul 2>&1
+if not errorlevel 1 (
+    set "JAVA_EXE=java.exe"
     goto execute
 )
 echo. 1>&2
-echo ERROR: Project JDK not found at %JAVA_HOME% 1>&2
+echo ERROR: Java 17 was not found. Set JAVA_HOME to a JDK 17 installation. 1>&2
 goto fail
+:useJavaHome
+set "JAVA_EXE=%JAVA_HOME%\bin\java.exe"
 :execute
 @rem Setup the command line
 set CLASSPATH=%APP_HOME%\gradle\wrapper\gradle-wrapper.jar

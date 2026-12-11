@@ -8,7 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
-import com.homesphere.tv.data.repository.SettingsRepository
+import com.homesphere.tv.data.repository.*
 import com.homesphere.tv.ui.SplashScreen
 import com.homesphere.tv.ui.theme.AppTheme
 import com.homesphere.tv.data.local.HomeSphereDatabase
@@ -27,6 +27,12 @@ class MainActivity : ComponentActivity() {
             networkStatusDao = database.networkStatusDao(),
             context = this
         )
+        
+        // Initialize new repositories for gamification features
+        val learningProgressRepository = LearningProgressRepository(database.learningProgressDao())
+        val achievementRepository = AchievementRepository(database.achievementDao())
+        val pointsRepository = PointsRepository(database.pointsDao())
+        val dailyChallengeRepository = DailyChallengeRepository(database.dailyChallengeDao())
 
         setContent {
             AppTheme(darkTheme = true) {

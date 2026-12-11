@@ -39,9 +39,9 @@ local.properties
 # Local package manager cache (.gradle/caches/)
 .gradle/caches/
 
-# Keystore files (OPTIONAL - uncomment if needed)
-# *.jks
-# *.keystore
+# Android signing keys
+*.jks
+*.keystore
 
 # Android Profiling
 *.hprof

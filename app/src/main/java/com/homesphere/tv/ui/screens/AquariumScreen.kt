@@ -208,6 +208,8 @@ class AquariumSurfaceView(context: android.content.Context) : android.view.Surfa
         // Set the background to transparent for better compatibility
         setZOrderOnTop(true)
         holder.setFormat(android.graphics.PixelFormat.RGBA_8888)
+        // Ensure we have a valid surface size
+        holder.setSizeFromLayout()
     }
 
     override fun surfaceCreated(holder: android.view.SurfaceHolder) {
@@ -222,6 +224,10 @@ class AquariumSurfaceView(context: android.content.Context) : android.view.Surfa
 
     override fun surfaceChanged(holder: android.view.SurfaceHolder, format: Int, width: Int, height: Int) {
         // Handle surface changes if needed
+        // Ensure we're using the correct surface size
+        if (width > 0 && height > 0) {
+            holder.setFixedSize(width, height)
+        }
     }
 
     override fun surfaceDestroyed(holder: android.view.SurfaceHolder) {
