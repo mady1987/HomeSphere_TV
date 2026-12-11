@@ -1,6 +1,6 @@
 ---
 name: homesphere-tv
-description: Build, run, and maintain the HomeSphere TV Android app. Use for requests to build or launch the app, fix its Android code, or update its APK without creating duplicate per-run files.
+description: Always use this for HomeSphere TV repository work, including build, run, install, deploy, APK signing, Kotlin, Compose, Room, cleanup, and project workflow changes. It defines the stable APK path and safe Android TV update procedure.
 priority: 10
 ---
 
